@@ -5,7 +5,7 @@ use std::{ffi::c_void,fs,os::windows::fs::OpenOptionsExt,path::{Path,PathBuf},pt
 
 pub const CURRENT:&str=env!("CARGO_PKG_VERSION");
 const HOST:&str="github.com";
-const REPO:&str="/Romer485/rvisor-descargas/releases";
+const REPO:&str="/Romer485/rvisor/releases";
 const DAY:u64=24*60*60;
 const MAX_MANIFEST:usize=4096;
 const MAX_SETUP:usize=100*1024*1024;

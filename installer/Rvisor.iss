@@ -3,7 +3,7 @@
 ; Otro ejecutable: ISCC.exe /DExeSource="C:\ruta\rvisor.exe" installer\Rvisor.iss
 
 #define AppName "Rvisor"
-#define AppVersion "0.5.2"
+#define AppVersion "0.5.3"
 #ifndef ExeSource
   #define ExeSource "..\target\release\rvisor.exe"
 #endif
