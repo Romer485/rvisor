@@ -9,6 +9,7 @@ mod adjustments;
 mod file_actions;
 mod context_menu;
 mod quality;
+mod update;
 use decode::Image;
 use crop::{Crop,Ratio,Corner,Edge,Gesture};
 use adjustments::Adjustments;
@@ -35,7 +36,7 @@ const SIDE:i32=296;
 const PAGE:usize=12;
 
 #[derive(Clone,Copy,PartialEq,Eq)]
-enum Action{Open,Folder,Gallery,Edit,Save,SaveOriginal,Info,Prev,Next,Fit,Actual,Minus,Plus,Rotate,RotateLeft,Full,Slide,Engine,More,OpenWith,Sort,Crop,Apply,CancelCrop,Flip,FlipV,LightUp,LightDown,Contrast,ContrastDown,Sat,SatDown,Gray,Half,ResizeCustom,CopyImage,CopyPath,Reveal,Pen,Undo,Redo,Reset,AdjustTab,RatioFree,RatioSquare,Ratio43,Ratio32,Ratio169,Ratio916,PenRed,PenWhite,PenTeal,PenThin,PenThick,Minimize,Maximize,Close,SaveAs,CopyFile,Print,Share,DeleteFile,Wallpaper,Filmstrip,Filters,ApplyAdjust,CancelAdjust,FilterNeutral,FilterVivid,FilterWarm,FilterCool,FilterMono,FilterFade,Straighten,Compare}
+enum Action{Open,Folder,Gallery,Edit,Save,SaveOriginal,Info,Prev,Next,Fit,Actual,Minus,Plus,Rotate,RotateLeft,Full,Slide,Engine,More,OpenWith,Sort,Crop,Apply,CancelCrop,Flip,FlipV,LightUp,LightDown,Contrast,ContrastDown,Sat,SatDown,Gray,Half,ResizeCustom,CopyImage,CopyPath,Reveal,Pen,Undo,Redo,Reset,AdjustTab,RatioFree,RatioSquare,Ratio43,Ratio32,Ratio169,Ratio916,PenRed,PenWhite,PenTeal,PenThin,PenThick,Minimize,Maximize,Close,SaveAs,CopyFile,Print,Share,DeleteFile,Wallpaper,Filmstrip,Filters,ApplyAdjust,CancelAdjust,FilterNeutral,FilterVivid,FilterWarm,FilterCool,FilterMono,FilterFade,Straighten,Compare,Update}
 struct Button{rect:Rect,label:&'static str,action:Action,on:bool,enabled:bool}
 struct Request{id:u64,path:PathBuf,full:bool}
 struct Ready{id:u64,result:Result<Image,String>,ms:u128}
@@ -939,7 +940,8 @@ fn contextual_entries(a:&App)->Vec<context_menu::Entry>{
         M::toggle(Action::Slide,"Presentación","F5",has&&a.files.len()>1,a.slideshow),
         M::item(Action::Info,"Información de la foto","I",has),
         M::item(Action::Full,"Pantalla completa","F11",has),
-        M::toggle(Action::Engine,"Aceleración GPU","",true,a.gpu)
+        M::toggle(Action::Engine,"Aceleración GPU","",true,a.gpu),
+        M::item(Action::Update,"Buscar actualizaciones…","",true)
     ]
 }
 unsafe fn show_context(hwnd:Hwnd,mut point:Point){
@@ -1011,7 +1013,27 @@ unsafe fn execute(hwnd:Hwnd,a:Action){
         Action::Minimize=>{ShowWindow(hwnd,6);},
         Action::Maximize=>{ShowWindow(hwnd,if IsZoomed(hwnd)!=0{9}else{3});},
         Action::Close=>{PostMessageW(hwnd,WM_CLOSE,0,0);},
+        Action::Update=>{set_status("Buscando actualizaciones…");update::check_now(hwnd);},
         _=>{with_app(|s|s.simple_action(a));}
+    }
+}
+fn set_status(text:&str){with_app(|a|{a.status=text.into();a.redraw();});}
+unsafe fn handle_update(hwnd:Hwnd){
+    let Some(event)=update::take()else{return};
+    // No interrumpir una edición, una presentación ni otro cuadro abierto.
+    if IsWindowEnabled(hwnd)==0||with_app(|a|a.editing||a.slideshow||a.fullscreen).unwrap_or(true){update::put(event);SetTimer(hwnd,7,15_000,ptr::null_mut());return}
+    let title=wide("Rvisor | Actualizaciones");
+    match event{
+        update::Event::Available(r)=>{
+            let text=format!("Hay una versión nueva de Rvisor: {}.\nTienes la {}.\n\n¿Quieres actualizar ahora?",r.version,update::CURRENT);
+            if MessageBoxW(hwnd,wide(&text).as_ptr(),title.as_ptr(),0x40|4)==6{set_status("Descargando la actualización…");update::download(hwnd,r)}else{set_status("Actualización pendiente")}
+        },
+        update::Event::Ready(setup)=>{
+            if !can_leave(hwnd){set_status("Actualización pendiente");return}
+            match update::install(hwnd,&setup){Ok(())=>{DestroyWindow(hwnd);},Err(e)=>file_failure(hwnd,&e)}
+        },
+        update::Event::UpToDate=>{set_status("Rvisor está al día");MessageBoxW(hwnd,wide(&format!("Ya tienes la versión más reciente: {}.",update::CURRENT)).as_ptr(),title.as_ptr(),0x40);},
+        update::Event::Failed(e)=>file_failure(hwnd,&e),
     }
 }
 unsafe fn resize_children(hwnd:Hwnd){
@@ -1066,10 +1088,12 @@ unsafe extern "system" fn parent_proc(hwnd:Hwnd,msg:u32,w:Wparam,l:Lparam)->Lres
         0x7b=>{let(x,y)=mouse(l);show_context(hwnd,Point{x,y});return 0}, // WM_CONTEXTMENU
         0x2c=>{if context_menu::measure(l){return 1}}, // WM_MEASUREITEM
         0x2b=>{if context_menu::draw(l){return 1}}, // WM_DRAWITEM
+        0x11=>{return if with_app(|a|a.has_changes()).unwrap_or(false){0}else{1}}, // WM_QUERYENDSESSION
+        WM_UPDATE=>{handle_update(hwnd);return 0},
         WM_DESTROY=>{PostQuitMessage(0);return 0},
         WM_LOADED=>{with_app(|a|a.receive());return 0},
         WM_THUMBNAIL=>{with_app(|a|a.receive_thumbs());return 0},
-        WM_TIMER=>{if w==1&&with_app(|a|a.slideshow).unwrap_or(false){with_app(|a|a.navigate(true));}if w==2{KillTimer(hwnd,2);with_app(|a|{a.fast_interaction=false;a.redraw_canvas();});}return 0},
+        WM_TIMER=>{if w==1&&with_app(|a|a.slideshow).unwrap_or(false){with_app(|a|a.navigate(true));}if w==2{KillTimer(hwnd,2);with_app(|a|{a.fast_interaction=false;a.redraw_canvas();});}if w==7{KillTimer(hwnd,7);handle_update(hwnd);}return 0},
         WM_COMMAND=>{
             if (w>>16)&0xffff==0x300&&l!=0{
                 let control=l as Hwnd;
@@ -1164,6 +1188,11 @@ fn main(){
         let report=match result{Ok(i)=>format!("OK\noriginal={}x{}\ndecoded={}x{}\npixel_bytes={}\nms={}\n",i.original_width,i.original_height,i.width,i.height,i.pixels.len(),t.elapsed().as_millis()),Err(e)=>format!("ERROR {e}\n")};
         let _=std::fs::write(Path::new(&args[2]),report);return
     }
+    // Prueba sin ventana: busca, descarga y verifica, pero no instala.
+    if args.first().is_some_and(|s|s=="--update-probe")&&args.len()==2{
+        let report=match update::latest(){Ok(None)=>format!("al dia {}\n",update::CURRENT),Err(e)=>format!("ERROR {e}\n"),Ok(Some(r))=>match update::fetch_setup(&r){Ok(p)=>format!("nueva {}\ndescargada {}\n",r.version,p.display()),Err(e)=>format!("ERROR {e}\n")}};
+        let _=std::fs::write(Path::new(&args[1]),report);return
+    }
     let explicit_mode=args.first().is_some_and(|s|s=="--cpu"||s=="--gpu");
     let gpu=args.first().is_some_and(|s|s=="--gpu"||s=="--smoke");
     let smoke_zoom=args.first().is_some_and(|s|s=="--smoke-zoom");
@@ -1186,6 +1215,7 @@ fn main(){
         let canvas=CreateWindowExW(0,cc.as_ptr(),wide("").as_ptr(),0x50000000,0,TOP,1000,650,hwnd,ptr::null_mut(),instance,ptr::null_mut());if canvas.is_null(){DestroyWindow(hwnd);return}
         let search=CreateWindowExW(0x200,wide("EDIT").as_ptr(),wide("").as_ptr(),0x40010080,880,12,230,28,hwnd,10usize as Handle,instance,ptr::null_mut());
         if !search.is_null(){let cue=wide("Buscar por nombre");SendMessageW(search,0x1501,1,cue.as_ptr()as isize);SendMessageW(search,0x30,GetStockObject(17)as usize,1);}
+        if smoke.is_none(){update::check_daily(hwnd);}
         APP.with(|a|{let mut app=App::new(hwnd,canvas,search,smoke);app.gpu=gpu;app.smoke_zoom=smoke_zoom;*a.borrow_mut()=Some(app);});
         DragAcceptFiles(hwnd,1);DragAcceptFiles(canvas,1);resize_children(hwnd);ShowWindow(hwnd,5);UpdateWindow(hwnd);
         if let Some(p)=initial{with_app(|a|if p.is_dir(){a.open_folder(p)}else{a.open(p)});}

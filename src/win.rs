@@ -56,6 +56,7 @@ extern "system" {
     pub fn DefWindowProcW(hwnd:Hwnd,msg:u32,wparam:Wparam,lparam:Lparam)->Lresult;
     pub fn ShowWindow(hwnd:Hwnd,cmd:i32)->i32;
     pub fn IsZoomed(hwnd:Hwnd)->i32;
+    pub fn IsWindowEnabled(hwnd:Hwnd)->i32;
     pub fn UpdateWindow(hwnd:Hwnd)->i32;
     pub fn GetMessageW(msg:*mut Msg,hwnd:Hwnd,min:u32,max:u32)->i32;
     pub fn TranslateMessage(msg:*const Msg)->i32;
@@ -175,6 +176,7 @@ pub const WM_CAPTURECHANGED:u32=0x215;
 pub const WM_DROPFILES:u32=0x233;
 pub const WM_LOADED:u32=0x8001;
 pub const WM_THUMBNAIL:u32=0x8002;
+pub const WM_UPDATE:u32=0x8003;
 pub const SRCCOPY:u32=0x00CC0020;
 pub fn wide(s:&str)->Vec<u16>{s.encode_utf16().chain(Some(0)).collect()}
 pub const fn rgb(r:u8,g:u8,b:u8)->u32 {r as u32|((g as u32)<<8)|((b as u32)<<16)}

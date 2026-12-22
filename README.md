@@ -1,3 +1,17 @@
+# Rvisor 0.5.2 — actualizaciones
+
+## Novedades 0.5.2
+
+- Aviso de versiones nuevas: al abrir, como máximo una vez al día, consulta por HTTPS el archivo version.txt del repositorio público de descargas. Si hay una versión mayor, pregunta antes de descargar. Comprueba el SHA-256 y abre el instalador, que pide permiso de administrador.
+- Menú contextual: Buscar actualizaciones…
+- Es la única conexión a internet que inicia Rvisor. No envía fotos ni datos del usuario.
+
+## Publicar una versión
+
+1. Cambiar la versión en Cargo.toml, Cargo.lock, Rvisor.rc e installer/Rvisor.iss.
+2. Compilar, pasar las pruebas y generar el instalador.
+3. En rvisor-descargas, crear la publicación vX.Y.Z con Rvisor_X.Y.Z_Setup.exe y version.txt (líneas version=X.Y.Z y sha256=...).
+
 # Rvisor 0.5.1 — fidelidad visual
 
 ## Qué se corrigió

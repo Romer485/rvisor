@@ -3,7 +3,7 @@
 ; Otro ejecutable: ISCC.exe /DExeSource="C:\ruta\rvisor.exe" installer\Rvisor.iss
 
 #define AppName "Rvisor"
-#define AppVersion "0.5.1"
+#define AppVersion "0.5.2"
 #ifndef ExeSource
   #define ExeSource "..\target\release\rvisor.exe"
 #endif
@@ -80,3 +80,5 @@ Root: HKLM; Subkey: "Software\RegisteredApplications"; ValueType: string; ValueN
 ; Windows exige que la persona elija el visor predeterminado en Configuración.
 Filename: "ms-settings:defaultapps"; Description: "Elegir Rvisor como visor predeterminado (abre Configuración)"; Flags: postinstall shellexec nowait skipifsilent runasoriginaluser
 Filename: "{app}\Rvisor.exe"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: postinstall nowait skipifsilent unchecked runasoriginaluser
+; Tras actualizar desde Rvisor (/SILENT), lo reabre por el Explorador, sin permisos de administrador.
+Filename: "{win}\explorer.exe"; Parameters: """{app}\Rvisor.exe"""; Flags: nowait skipifnotsilent

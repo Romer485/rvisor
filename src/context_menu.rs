@@ -34,7 +34,7 @@ pub unsafe fn draw(l:Lparam)->bool{
     if active{rounded(dc,Rect::new(r.left+4,r.top+1,r.right-4,r.bottom-1),CONTROL,CONTROL,8);}
     let fg=if !e.enabled{MUTED}else if e.checked{ACCENT}else{FORE};
     let glyph=match e.action.unwrap(){
-        Action::CopyImage|Action::CopyFile=>"\u{E8C8}",Action::Share=>"\u{E72D}",Action::DeleteFile=>"\u{E74D}",Action::Print=>"\u{E749}",Action::Save|Action::SaveAs|Action::SaveOriginal=>"\u{E74E}",Action::OpenWith|Action::Open=>"\u{E8E5}",Action::CopyPath|Action::Reveal=>"\u{E8A7}",Action::ResizeCustom=>"\u{E799}",Action::Wallpaper=>"\u{E91B}",Action::Filmstrip=>"\u{E8A9}",Action::Slide=>"\u{E768}",Action::Info=>"\u{E946}",Action::Full=>"\u{E740}",Action::Engine=>"\u{E950}",Action::Undo=>"\u{E7A7}",Action::Redo=>"\u{E7A6}",_=>"\u{E70F}"};
+        Action::CopyImage|Action::CopyFile=>"\u{E8C8}",Action::Share=>"\u{E72D}",Action::DeleteFile=>"\u{E74D}",Action::Print=>"\u{E749}",Action::Save|Action::SaveAs|Action::SaveOriginal=>"\u{E74E}",Action::OpenWith|Action::Open=>"\u{E8E5}",Action::CopyPath|Action::Reveal=>"\u{E8A7}",Action::ResizeCustom=>"\u{E799}",Action::Wallpaper=>"\u{E91B}",Action::Filmstrip=>"\u{E8A9}",Action::Slide=>"\u{E768}",Action::Info=>"\u{E946}",Action::Full=>"\u{E740}",Action::Engine=>"\u{E950}",Action::Update=>"\u{E895}",Action::Undo=>"\u{E7A7}",Action::Redo=>"\u{E7A6}",_=>"\u{E70F}"};
     label_font(dc,glyph,Rect::new(r.left+12,r.top,r.left+38,r.bottom),fg,16,400,1,"Segoe MDL2 Assets");
     let end=if e.key.is_empty(){r.right-14}else{r.right-102};
     label(dc,e.label,Rect::new(r.left+43,r.top,end,r.bottom),fg,14,400,0);
