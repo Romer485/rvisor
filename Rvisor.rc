@@ -1,0 +1,29 @@
+1 ICON "Rvisor.ico"
+
+1 VERSIONINFO
+FILEVERSION 0,5,1,0
+PRODUCTVERSION 0,5,1,0
+FILEFLAGSMASK 0x3fL
+FILEFLAGS 0
+FILEOS 0x40004L
+FILETYPE 0x1L
+FILESUBTYPE 0
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904B0"
+        BEGIN
+            VALUE "FileDescription", "Rvisor - Visor de imagenes"
+            VALUE "FileVersion", "0.5.1"
+            VALUE "InternalName", "Rvisor"
+            VALUE "OriginalFilename", "Rvisor.exe"
+            VALUE "ProductName", "Rvisor"
+            VALUE "ProductVersion", "0.5.1"
+            VALUE "LegalCopyright", "Rvisor"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x0409, 1200
+    END
+END

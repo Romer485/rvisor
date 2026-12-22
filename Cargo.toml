@@ -1,0 +1,12 @@
+[package]
+name = "rvisor"
+version = "0.5.1"
+edition = "2021"
+description = "Visor, galería y editor de imágenes nativo para Windows"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"

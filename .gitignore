@@ -1,0 +1,9 @@
+/target/
+/.cargo-local/
+/installer/Output/
+*.exe
+
+# Notas internas y capturas de prueba: no se publican
+CLAUDE_Rvisor*.md
+/Prueba_visual/
+/.claude/

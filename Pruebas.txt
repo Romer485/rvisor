@@ -1,0 +1,61 @@
+Rvisor 0.5.1 | Windows x64 | 2026-12-21
+29 pruebas automatizadas: 29 aprobadas, 0 fallidas.
+EXE: 916992 bytes.
+Las mediciones siguientes son de pruebas aisladas con ventana oculta, no inicio completo ni máximo durante edición. Capturas QA: render nativo offscreen. Test PNG: 16490 muestras RGB comparadas al 100%, 0 diferencias.
+
+probe_old
+OK
+original=4000x3000
+decoded=2560x1920
+pixel_bytes=19660800
+ms=82
+
+
+probe_new
+OK
+original=4000x3000
+decoded=4000x3000
+pixel_bytes=48000000
+ms=49
+
+
+qa_cpu
+OK
+renderer=GDI
+original=4000x3000
+decoded=4000x3000
+ms=48
+quality_render_ms=80
+working_set_MiB=73.68
+private_MiB=61.70
+
+
+qa_zoom
+OK
+renderer=GDI
+original=4000x3000
+decoded=4000x3000
+ms=47
+quality_render_ms=76
+zoom_frames=32
+zoom_total_ms=75
+working_set_MiB=75.17
+private_MiB=63.40
+
+
+qa_gpu
+OK
+renderer=Direct2D GPU
+original=4000x3000
+decoded=4000x3000
+ms=47
+quality_render_ms=72
+working_set_MiB=112.82
+private_MiB=97.03
+
+
+qa_native_pixels
+native_samples=16490
+native_mismatches=0
+
+La prueba de zoom mide 32 cuadros rápidos simulados, no FPS interactivos. No tenemos las dos imágenes comparadas por el usuario ni pruebas paralelas con Microsoft Fotos. Calidad de ICC/HDR y decodificación por región para >22MP siguen pendientes.
