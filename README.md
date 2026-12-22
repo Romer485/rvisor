@@ -1,4 +1,17 @@
-# Rvisor 0.5.3 — actualizaciones
+# Rvisor 0.6.0 — más cerca de Fotos de Windows
+
+## Novedades 0.6.0
+
+- Girar en el visor se guarda en el archivo. En JPEG y TIFF solo cambia la marca de orientación, sin recomprimir; PNG y BMP se reescriben sin pérdida.
+- Al guardar una edición se conservan la fecha de captura, los datos de la cámara y el color. El respaldo de la original queda oculto en la misma carpeta.
+- Abre WebP y reproduce GIF y WebP animados. AVIF y HEIC dependen de las extensiones de imagen de Windows.
+- La foto anterior sigue en pantalla hasta que la siguiente está lista; las vecinas se preparan antes.
+- Orden natural (foto 2 antes que foto 10), y por fecha. Galería continua, agrupada por mes al ordenar por fecha.
+- Tema claro, oscuro o igual que Windows. Tamaños correctos con 125 %, 150 % y varios monitores.
+- Editor con cuatro pestañas (Recortar, Ajustar, Filtros, Dibujar), cambios en vivo y un único botón Guardar.
+- Doble clic para ver al tamaño real, presentación a pantalla completa y edición de hasta 65 megapíxeles.
+
+Dependencias: image-webp (MIT o Apache-2.0) y gif (MIT o Apache-2.0). Las secciones siguientes describen versiones anteriores.
 
 ## Novedades 0.5.2 y 0.5.3
 

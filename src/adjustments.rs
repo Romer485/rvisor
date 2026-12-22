@@ -38,28 +38,37 @@ impl Adjustments {
         }else{worker(pixels)}
     }
 }
+/// Lado mayor de la vista previa de edición.
+const PREVIEW:u32=2048;
 pub fn preview_base(image:&Image)->Image{
     let max=image.width.max(image.height);
-    if max>1280{
-        let w=(u64::from(image.width)*1280/u64::from(max)).max(1)as u32;
-        let h=(u64::from(image.height)*1280/u64::from(max)).max(1)as u32;
-        if let Some(mut out)=image.resized(w,h){out.original_width=image.original_width;out.original_height=image.original_height;return out}
+    if max>PREVIEW{
+        let side=|v:u32|(u64::from(v)*u64::from(PREVIEW)/u64::from(max)).max(1)as u32;
+        if let Some(mut out)=image.shrunk(side(image.width),side(image.height)){out.original_width=image.original_width;out.original_height=image.original_height;return out}
     }image.clone()
 }
-/// Straighten by inverse mapping into the original-size canvas. Outside pixels
-/// become transparent rather than invented. Bilinear interpolation uses alpha.
-pub fn straighten(image:&mut Image,degrees:f32)->bool{
-    if !degrees.is_finite()||degrees.abs()>45.0{return false}
-    if degrees.abs()<0.01{return true}
+impl Image{
+    /// Reducción de calidad; las fotos con transparencia usan el método que la conserva.
+    pub fn shrunk(&self,w:u32,h:u32)->Option<Image>{
+        if (w,h)==(self.width,self.height){return Some(self.clone())}
+        if self.pixels.chunks_exact(4).any(|p|p[3]!=255){return self.resized(w,h)}
+        let full=crate::win::Rect::new(0,0,w as i32,h as i32);let key=crate::quality::Key::new(0,full,full,self.width,self.height)?;
+        let mut out=crate::quality::render(key,self,&self.pixels,0)?.image;out.capture_date=self.capture_date.clone();Some(out)
+    }
+}
+/// Endereza la foto y la acerca lo justo para que no queden esquinas vacías.
+/// El tamaño no cambia. Bilinear interpolation uses alpha.
+pub fn straightened(image:&Image,degrees:f32)->Image{
+    if !degrees.is_finite()||degrees.abs()<0.01||degrees.abs()>45.0{return image.clone()}
     let (w,h)=(image.width as usize,image.height as usize);
-    if w==0||h==0{return false}
-    let (s,c)=degrees.to_radians().sin_cos();let(cx,cy)=((w-1)as f32/2.0,(h-1)as f32/2.0);
+    if w==0||h==0{return image.clone()}
+    let (s,c)=degrees.to_radians().sin_cos();let zoom=c+s.abs()*(w.max(h)as f32/w.min(h)as f32);let(s,c)=(s/zoom,c/zoom);let(cx,cy)=((w-1)as f32/2.0,(h-1)as f32/2.0);
     let mut out=vec![0u8;image.pixels.len()];let src=&image.pixels;
     let worker=|first:usize,part:&mut[u8]|{for(y,row)in part.chunks_exact_mut(w*4).enumerate(){
         let dy=(first+y)as f32-cy;
         for (x,p) in row.chunks_exact_mut(4).enumerate(){let dx=x as f32-cx;
             let sx=c*dx+s*dy+cx;let sy=-s*dx+c*dy+cy;
-            if sx<0.0||sy<0.0||sx>(w-1)as f32||sy>(h-1)as f32{continue}
+            let(sx,sy)=(sx.clamp(0.0,(w-1)as f32),sy.clamp(0.0,(h-1)as f32));
             let x0=sx.floor()as usize;let y0=sy.floor()as usize;let x1=(x0+1).min(w-1);let y1=(y0+1).min(h-1);let fx=sx-x0 as f32;let fy=sy-y0 as f32;
             let samples=[(x0,y0,(1.0-fx)*(1.0-fy)),(x1,y0,fx*(1.0-fy)),(x0,y1,(1.0-fx)*fy),(x1,y1,fx*fy)];
             let mut a=0.0;let mut rgb=[0.0;3];
@@ -69,12 +78,16 @@ pub fn straighten(image:&mut Image,degrees:f32)->bool{
     }};
     let n=std::thread::available_parallelism().map_or(1,|n|n.get()).min(4);
     if out.len()>6_000_000&&n>1{let rows=h.div_ceil(n);let stride=w*4;std::thread::scope(|scope|{for(i,part) in out.chunks_mut(rows*stride).enumerate(){let f=&worker;scope.spawn(move||f(i*rows,part));}});}else{worker(0,&mut out)}
-    image.pixels=out;true
+    Image{pixels:out,original_width:image.original_width,original_height:image.original_height,width:image.width,height:image.height,capture_date:image.capture_date.clone()}
 }
 
 #[cfg(test)]
 mod tests{
     use super::*;
     #[test]fn color_preserves_alpha_and_neutral_bytes(){let mut p=vec![10,100,200,12,40,30,10,255];let original=p.clone();Adjustments::default().apply(&mut p);assert_eq!(p,original);Adjustments::preset(4).apply(&mut p);assert_eq!(p[0],p[1]);assert_eq!(p[1],p[2]);assert_eq!(p[3],12);assert_eq!(p[7],255);}
-    #[test]fn straighten_preserves_size_and_transparency(){let mut i=Image{original_width:7,original_height:7,width:7,height:7,pixels:vec![255;7*7*4],capture_date:None};assert!(straighten(&mut i,30.0));assert_eq!((i.width,i.height),(7,7));assert_eq!(i.pixels[3],0);assert_eq!(i.pixels[(3*7+3)*4+3],255);}
+    #[test]fn straighten_fills_the_frame_and_keeps_size(){
+        let i=Image{original_width:70,original_height:40,width:70,height:40,pixels:[9,120,200,255].repeat(70*40),capture_date:None};
+        for d in[-45.0,-7.0,3.0,30.0]{let o=straightened(&i,d);assert_eq!((o.width,o.height),(70,40));assert_eq!(o.pixels,i.pixels);}
+        assert_eq!(straightened(&i,0.0).pixels,i.pixels);assert_eq!(straightened(&i,f32::NAN).pixels,i.pixels);
+    }
 }

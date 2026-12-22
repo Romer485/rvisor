@@ -46,7 +46,7 @@ impl Renderer{
         }
         true
     }
-    pub unsafe fn draw(&mut self,image:&Image,revision:u64,width:u32,height:u32,dest:RectF)->bool{
+    pub unsafe fn draw(&mut self,image:&Image,revision:u64,width:u32,height:u32,dest:RectF,back:u32)->bool{
         if !self.available||width==0||height==0{return false}
         let size=Size{w:width,h:height};if !self.setup(size){return false}
         let t=self.target.as_ref().unwrap();
@@ -62,7 +62,7 @@ impl Renderer{
         let clear:unsafe extern "system" fn(Raw,*const Color)=std::mem::transmute(t.slot(47));
         let draw:unsafe extern "system" fn(Raw,Raw,*const RectF,f32,u32,*const RectF)=std::mem::transmute(t.slot(26));
         let end:unsafe extern "system" fn(Raw,*mut u64,*mut u64)->i32=std::mem::transmute(t.slot(49));
-        begin(t.0);clear(t.0,&Color{r:28.0/255.0,g:28.0/255.0,b:28.0/255.0,a:1.0});
+        begin(t.0);clear(t.0,&Color{r:(back&255)as f32/255.0,g:(back>>8&255)as f32/255.0,b:(back>>16&255)as f32/255.0,a:1.0});
         draw(t.0,self.texture.as_ref().unwrap().0,&dest,1.0,1,ptr::null());
         if end(t.0,ptr::null_mut(),ptr::null_mut())<0{self.reset();return false}
         true

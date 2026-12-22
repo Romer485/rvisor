@@ -14,6 +14,8 @@ impl Surface{
         let old=SelectObject(dc,bitmap);if old.is_null()||old as isize == -1{DeleteObject(bitmap);DeleteDC(dc);return None}
         self.dc=dc;self.bitmap=bitmap;self.old=old;self.bits=bits;self.w=w;self.h=h;Some(dc)
     }
+    /// Píxeles BGRA de la superficie ya creada.
+    pub unsafe fn pixels_mut(&mut self)->&mut[u8]{GdiFlush();std::slice::from_raw_parts_mut(self.bits.cast::<u8>(),self.w as usize*self.h as usize*4)}
     pub unsafe fn present(&self,dc:Hdc,r:Rect){BitBlt(dc,r.left,r.top,r.width(),r.height(),self.dc,r.left,r.top,SRCCOPY);}
     pub unsafe fn save_png(&self,path:&Path)->Result<(),String>{
         if self.bits.is_null(){return Err("No hay superficie disponible".into())}GdiFlush();let len=self.w as usize*self.h as usize*4;

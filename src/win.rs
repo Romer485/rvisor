@@ -47,10 +47,17 @@ pub struct OpenFileName {
 }
 
 #[link(name="kernel32")]
-extern "system" {pub fn GetModuleHandleW(name:*const u16)->Handle;pub fn GlobalAlloc(flags:u32,bytes:usize)->Handle;pub fn GlobalLock(mem:Handle)->Handle;pub fn GlobalUnlock(mem:Handle)->i32;pub fn GlobalFree(mem:Handle)->Handle;pub fn GetCurrentProcess()->Handle;pub fn K32GetProcessMemoryInfo(process:Handle,counters:*mut ProcessMemory,size:u32)->i32;}
+extern "system" {pub fn GetModuleHandleW(name:*const u16)->Handle;pub fn GlobalAlloc(flags:u32,bytes:usize)->Handle;pub fn GlobalLock(mem:Handle)->Handle;pub fn GlobalUnlock(mem:Handle)->i32;pub fn GlobalFree(mem:Handle)->Handle;pub fn GetCurrentProcess()->Handle;pub fn SetFileAttributesW(path:*const u16,attributes:u32)->i32;pub fn FileTimeToLocalFileTime(utc:*const u64,local:*mut u64)->i32;pub fn FileTimeToSystemTime(time:*const u64,system:*mut u16)->i32;pub fn K32GetProcessMemoryInfo(process:Handle,counters:*mut ProcessMemory,size:u32)->i32;}
 #[repr(C)] pub struct ProcessMemory {pub cb:u32,pub fault_count:u32,pub peak_ws:usize,pub ws:usize,pub peak_paged:usize,pub paged:usize,pub peak_nonpaged:usize,pub nonpaged:usize,pub pagefile:usize,pub peak_pagefile:usize,pub private:usize}
+#[link(name="advapi32")]extern "system"{pub fn RegGetValueW(key:Handle,sub:*const u16,name:*const u16,flags:u32,kind:*mut u32,data:*mut c_void,size:*mut u32)->i32;}
+#[link(name="shlwapi")]extern "system"{pub fn StrCmpLogicalW(a:*const u16,b:*const u16)->i32;}
+#[repr(C)]pub struct MenuInfo{pub size:u32,pub mask:u32,pub style:u32,pub max:u32,pub back:Handle,pub help:u32,pub data:usize}
 #[link(name="user32")]
 extern "system" {
+    pub fn SetProcessDpiAwarenessContext(context:Handle)->i32;
+    pub fn GetDpiForWindow(hwnd:Hwnd)->u32;
+    pub fn GetCursorPos(point:*mut Point)->i32;
+    pub fn SetMenuInfo(menu:Handle,info:*const MenuInfo)->i32;
     pub fn RegisterClassW(wc:*const WndClass)->u16;
     pub fn CreateWindowExW(ex:u32,class:*const u16,title:*const u16,style:u32,x:i32,y:i32,w:i32,h:i32,parent:Hwnd,menu:Handle,instance:Handle,param:Handle)->Hwnd;
     pub fn DefWindowProcW(hwnd:Hwnd,msg:u32,wparam:Wparam,lparam:Lparam)->Lresult;
@@ -121,6 +128,7 @@ extern "system" {
     pub fn DeleteDC(dc:Hdc)->i32;
     pub fn BitBlt(dst:Hdc,x:i32,y:i32,w:i32,h:i32,src:Hdc,sx:i32,sy:i32,rop:u32)->i32;
     pub fn SetBkMode(dc:Hdc,mode:i32)->i32;
+    pub fn SetBkColor(dc:Hdc,color:u32)->u32;
     pub fn SetTextColor(dc:Hdc,color:u32)->u32;
     pub fn CreateFontW(h:i32,w:i32,esc:i32,orient:i32,weight:i32,italic:u32,underline:u32,strike:u32,charset:u32,out_prec:u32,clip_prec:u32,quality:u32,pitch:u32,face:*const u16)->Handle;
     pub fn StretchDIBits(dc:Hdc,dx:i32,dy:i32,dw:i32,dh:i32,sx:i32,sy:i32,sw:i32,sh:i32,bits:*const c_void,info:*const BitmapInfo,usage:u32,rop:u32)->i32;
@@ -130,15 +138,8 @@ extern "system" {
     pub fn RestoreDC(dc:Hdc,saved:i32)->i32;
     pub fn IntersectClipRect(dc:Hdc,l:i32,t:i32,r:i32,b:i32)->i32;
     pub fn CreateDIBSection(dc:Hdc,info:*const BitmapInfo,usage:u32,bits:*mut *mut c_void,section:Handle,offset:u32)->Handle;
-    pub fn CreatePen(style:i32,width:i32,color:u32)->Handle;
-    pub fn MoveToEx(dc:Hdc,x:i32,y:i32,old:*mut Point)->i32;
-    pub fn LineTo(dc:Hdc,x:i32,y:i32)->i32;
-    pub fn Ellipse(dc:Hdc,left:i32,top:i32,right:i32,bottom:i32)->i32;
-    pub fn Rectangle(dc:Hdc,left:i32,top:i32,right:i32,bottom:i32)->i32;
-    pub fn RoundRect(dc:Hdc,l:i32,t:i32,r:i32,b:i32,w:i32,h:i32)->i32;
     pub fn GdiFlush()->i32;
     pub fn SetViewportOrgEx(dc:Hdc,x:i32,y:i32,old:*mut Point)->i32;
-    pub fn GetStockObject(index:i32)->Handle;
     pub fn GetClipBox(dc:Hdc,r:*mut Rect)->i32;
 }
 #[repr(C)] pub struct BlendFunction{pub op:u8,pub flags:u8,pub alpha:u8,pub format:u8}
@@ -170,6 +171,7 @@ pub const WM_COMMAND:u32=0x111;
 pub const WM_TIMER:u32=0x113;
 pub const WM_MOUSEMOVE:u32=0x200;
 pub const WM_LBUTTONDOWN:u32=0x201;
+pub const WM_LBUTTONDBLCLK:u32=0x203;
 pub const WM_LBUTTONUP:u32=0x202;
 pub const WM_MOUSEWHEEL:u32=0x20A;
 pub const WM_CAPTURECHANGED:u32=0x215;

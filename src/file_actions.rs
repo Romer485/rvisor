@@ -27,16 +27,34 @@ pub fn export(source:&Path,target:&Path,image:Option<&Image>)->Result<(),String>
         std::fs::OpenOptions::new().create_new(true).write(true).open(&temp).map_err(|e|e.to_string())?;
         if let Some(im)=image{
             let ext=target.extension().and_then(|e|e.to_str()).ok_or("Elige el formato de salida.")?;
-            decode::encode(&temp,im,ext)?;
+            decode::encode_with(&temp,im,ext,Some(decode::Source{path:source,original_color:false}))?;
         }else{std::fs::copy(source,&temp).map_err(|e|e.to_string())?;}
         std::fs::OpenOptions::new().write(true).open(&temp).and_then(|f|f.sync_all()).map_err(|e|e.to_string())?;
         std::fs::rename(&temp,target).map_err(|e|e.to_string())?;Ok(())
     })();
     if result.is_err(){let _=std::fs::remove_file(&temp);}result
 }
+/// Reemplaza la foto por la editada. Antes deja un respaldo oculto, byte a byte.
+pub fn replace_original(path:&Path,image:&Image)->Result<(),String>{
+    let ext=path.extension().and_then(|p|p.to_str()).unwrap_or("").to_ascii_lowercase();
+    if !matches!(ext.as_str(),"jpg"|"jpeg"|"jfif"|"png"|"bmp"|"tif"|"tiff"){return Err("Este formato no se puede reemplazar. Usa «Guardar una copia».".into())}
+    if decode::frame_count(path)>1{return Err("Este archivo tiene varias páginas o cuadros y se perderían. Usa «Guardar una copia».".into())}
+    let parent=path.parent().ok_or("Ruta inválida.")?;let stamp=std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_nanos();
+    let temp=parent.join(format!(".rvisor-{}-{stamp}.tmp",std::process::id()));let backup=parent.join(format!(".rvisor-respaldo-{stamp}-{}",path.file_name().unwrap_or_default().to_string_lossy()));
+    let result=(||{
+        std::fs::OpenOptions::new().create_new(true).write(true).open(&temp).map_err(|e|e.to_string())?;
+        decode::encode_with(&temp,image,&ext,Some(decode::Source{path,original_color:false}))?;
+        std::fs::OpenOptions::new().write(true).open(&temp).and_then(|f|f.sync_all()).map_err(|e|e.to_string())?;
+        let mut original=std::fs::File::open(path).map_err(|e|e.to_string())?;let mut copy=std::fs::OpenOptions::new().create_new(true).write(true).open(&backup).map_err(|e|e.to_string())?;
+        std::io::copy(&mut original,&mut copy).and_then(|_|copy.sync_all()).map_err(|e|e.to_string())?;drop(copy);drop(original);
+        unsafe{SetFileAttributesW(path_wide(&backup).as_ptr(),2);} // oculto
+        std::fs::rename(&temp,path).map_err(|e|e.to_string())
+    })();
+    if result.is_err(){let _=std::fs::remove_file(&temp);let _=std::fs::remove_file(&backup);}result
+}
 pub fn full_image(path:&Path,turns:u32)->Result<Image,String>{
     let mut im=decode::decode(path,true)?;
-    if !im.is_full(){return Err("La imagen supera el límite de 22 megapíxeles para esta operación.".into())}
+    if !im.is_full(){return Err("La foto es demasiado grande para esta operación.".into())}
     for _ in 0..turns%4{im.rotate_clockwise()}Ok(im)
 }
 pub unsafe fn recycle(hwnd:Hwnd,path:&Path)->Result<(),String>{
